@@ -1,6 +1,7 @@
 """
 agent-step-log: Per-step JSONL logger for agent runs.
 """
+
 from __future__ import annotations
 
 import json
@@ -99,7 +100,11 @@ class StepLogger:
         return entry
 
     def log_error(self, kind: str, error: Exception, **extra: Any) -> StepEntry:
-        return self.log(kind, {"error": str(error), "error_type": type(error).__name__, **extra}, status=StepStatus.ERROR)
+        return self.log(
+            kind,
+            {"error": str(error), "error_type": type(error).__name__, **extra},
+            status=StepStatus.ERROR,
+        )
 
     @property
     def entries(self) -> list[StepEntry]:

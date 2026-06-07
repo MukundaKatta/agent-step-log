@@ -1,7 +1,8 @@
 """Tests for agent-step-log."""
-import os
-import pytest
-from agent_step_log import StepLogger, StepEntry, StepStatus
+
+import json
+
+from agent_step_log import StepEntry, StepLogger, StepStatus
 
 
 def test_log_basic():
@@ -135,3 +136,28 @@ def test_timestamp_set():
     log = StepLogger()
     entry = log.log("a")
     assert entry.timestamp > 0
+
+
+def test_log_returns_step_entry():
+    log = StepLogger()
+    entry = log.log("a")
+    assert isinstance(entry, StepEntry)
+
+
+def test_skipped_status():
+    log = StepLogger()
+    entry = log.log("a", status=StepStatus.SKIPPED)
+    assert entry.status == StepStatus.SKIPPED
+    assert log.summary()["statuses"]["skipped"] == 1
+
+
+def test_file_write_is_valid_jsonl(tmp_path):
+    path = str(tmp_path / "run.jsonl")
+    log = StepLogger(run_id="run-1", path=path)
+    log.log("llm_call", {"model": "claude"})
+    with open(path, encoding="utf-8") as fh:
+        line = fh.readline()
+    record = json.loads(line)
+    assert record["kind"] == "llm_call"
+    assert record["model"] == "claude"
+    assert record["run_id"] == "run-1"
