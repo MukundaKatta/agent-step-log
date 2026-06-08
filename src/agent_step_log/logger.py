@@ -1,4 +1,11 @@
-"""Core StepLogger / Step / read_log / summarize_log implementation."""
+"""Context-manager run logger: RunLogger / Step / read_log / summarize_log.
+
+This module provides the context-manager-based ``RunLogger`` (one logger per
+run, one file per run, ``with logger.step(name) as step:`` blocks) and the
+read-back helpers ``read_log`` / ``summarize_log``. It is distinct from the
+in-memory :class:`agent_step_log.StepLogger`, which uses a ``.log(kind, data)``
+API; the two are independent and write different JSONL shapes.
+"""
 
 from __future__ import annotations
 
@@ -27,7 +34,7 @@ class Step:
     """One step in an agent run.
 
     Required fields (`name`, `started_at`, `duration_ms`, `run_id`) are
-    populated by `StepLogger` automatically. All other fields are open-ended
+    populated by `RunLogger` automatically. All other fields are open-ended
     attributes the caller can set on the live `Step` object while inside the
     `with logger.step(...)` block. Anything not in the named fields can go in
     `meta`.
@@ -52,10 +59,10 @@ class Step:
     meta: dict[str, Any] = field(default_factory=dict)
 
 
-class StepLogger:
+class RunLogger:
     """Append-as-you-go JSONL logger for an agent run.
 
-    One `StepLogger` instance corresponds to one run and writes to one file.
+    One `RunLogger` instance corresponds to one run and writes to one file.
     Each `with logger.step(name) as step:` block emits exactly one JSONL line
     on context exit, capturing duration and any attributes the caller set on
     the live `Step`.
@@ -68,7 +75,7 @@ class StepLogger:
         for crash safety; use it on real agent runs where the process might
         die mid-loop.
 
-    Use as a context manager (`with StepLogger(...) as log:`) to close the
+    Use as a context manager (`with RunLogger(...) as log:`) to close the
     file handle automatically.
     """
 
@@ -91,7 +98,7 @@ class StepLogger:
 
     # ---- file lifecycle ----
 
-    def __enter__(self) -> StepLogger:
+    def __enter__(self) -> RunLogger:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
@@ -168,7 +175,7 @@ class StepLogger:
 
 
 def read_log(path: str | Path) -> list[Step]:
-    """Read a JSONL log written by `StepLogger` back into a list of `Step`s.
+    """Read a JSONL log written by `RunLogger` back into a list of `Step`s.
 
     Lines that fail to parse are skipped silently; this is a forensic reader,
     not a validator.
@@ -238,3 +245,6 @@ def summarize_log(path: str | Path) -> Summary:
         by_step_name=dict(by_name),
         error_count=errors,
     )
+
+
+__all__ = ["RunLogger", "Step", "Summary", "read_log", "summarize_log"]
